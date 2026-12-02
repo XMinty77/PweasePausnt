@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <CelestePath Condition="'$(CelestePath)' == ''">$(HOME)/.steam/steam/steamapps/common/Celeste</CelestePath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Celeste" HintPath="$(CelestePath)/Celeste.dll" Private="false" />
+    <Reference Include="MMHOOK_Celeste" HintPath="$(CelestePath)/MMHOOK_Celeste.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckEverestReferences" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(CelestePath)/Celeste.dll') Or !Exists('$(CelestePath)/MMHOOK_Celeste.dll')"
+           Text="Set CelestePath to an Everest installation or its stripped reference directory. Current path is $(CelestePath)." />
+  </Target>
+
+  <Target Name="Package" DependsOnTargets="Build">
+    <PropertyGroup>
+      <ModStagingPath>$(IntermediateOutputPath)mod</ModStagingPath>
+      <ModPackagePath>$(MSBuildProjectDirectory)/dist/PweasePausnt.zip</ModPackagePath>
+    </PropertyGroup>
+    <MakeDir Directories="$(ModStagingPath)/bin;$(MSBuildProjectDirectory)/dist" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/everest.yaml" DestinationFolder="$(ModStagingPath)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModStagingPath)/bin" />
+    <ZipDirectory SourceDirectory="$(ModStagingPath)" DestinationFile="$(ModPackagePath)" Overwrite="true" />
+  </Target>
+</Project>

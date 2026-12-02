@@ -1,0 +1,44 @@
+name: Release mod
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      EVEREST_RELEASE: stable-1.6722.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Fetch Everest references
+        run: |
+          archive="$RUNNER_TEMP/lib-stripped.zip"
+          curl --fail --location --retry 3 --output "$archive" \
+            "https://github.com/EverestAPI/Everest/releases/download/$EVEREST_RELEASE/lib-stripped.zip"
+          unzip -q "$archive" -d "$RUNNER_TEMP/everest"
+
+      - name: Build release ZIP
+        run: |
+          dotnet build -c Release -t:Package -p:CelestePath="$RUNNER_TEMP/everest/lib-stripped"
+          unzip -t dist/PweasePausnt.zip
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release_args=(--verify-tag --generate-notes)
+          if [[ "$GITHUB_REF_NAME" == *-untested ]]; then
+            release_args+=(--prerelease --notes "In-game testing is pending.")
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/PweasePausnt.zip "${release_args[@]}"
